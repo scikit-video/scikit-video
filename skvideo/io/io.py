@@ -118,8 +118,10 @@ def vread(fname, height=0, width=0, num_frames=0, as_grey=False, inputdict=None,
 
     Parameters
     ----------
-    fname : string
-        Video file name, e.g. ``bickbuckbunny.mp4``
+    fname : str, os.PathLike, or binary file-like object
+        Local video path, a URL string supported by the backend, or an
+        object providing video bytes (for example, ``io.BytesIO``).
+        File-like inputs are copied to a temporary file before decoding.
 
     height : int
         Set the source video height used for decoding.
@@ -259,8 +261,10 @@ def vreader(fname, height=0, width=0, num_frames=0, as_grey=False, inputdict=Non
 
     Parameters
     ----------
-    fname : string
-        Video file name, e.g. ``bickbuckbunny.mp4``
+    fname : str, os.PathLike, or binary file-like object
+        Local video path, a URL string supported by the backend, or an
+        object providing video bytes (for example, ``io.BytesIO``).
+        File-like inputs are copied to a temporary file before decoding.
 
     height : int
         Set the source video height used for decoding.
