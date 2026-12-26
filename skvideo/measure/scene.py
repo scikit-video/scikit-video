@@ -19,7 +19,7 @@ def _percentage_distance(canny_in, canny_out, r):
 
     return 1.0 - np.float32(np.sum(E_1 & E_2))/np.float32(np.sum(E_1))
 
-def _scenedet_edges(videodata, threshold, min_scene_len=2):
+def _scenedet_edges(videodata, threshold, min_scene_len=2, progress=None):
     # the first frame is always a new scene
     detected_scenes = [0]
     r = 6
@@ -50,10 +50,13 @@ def _scenedet_edges(videodata, threshold, min_scene_len=2):
         if (p > threshold) and (t - detected_scenes[len(detected_scenes)-1] > min_scene_len):
             detected_scenes.append(t+1)
 
+        if progress is not None:
+            progress(t + 1, numFrames - 1)
+
     return np.array(detected_scenes)
 
 
-def _scenedet_histogram(videodata, parameter1, min_scene_len=2):
+def _scenedet_histogram(videodata, parameter1, min_scene_len=2, progress=None):
     # the first frame is always a new scene
     detected_scenes = [0]
 
@@ -78,10 +81,13 @@ def _scenedet_histogram(videodata, parameter1, min_scene_len=2):
         if (framediff > parameter1) and (t - detected_scenes[len(detected_scenes)-1] > min_scene_len):
             detected_scenes.append(t+1)
 
+        if progress is not None:
+            progress(t + 1, numFrames - 1)
+
     return np.array(detected_scenes)
 
 
-def _scenedet_intensity(videodata, parameter1, min_scene_len=2, colorspace='hsv'):
+def _scenedet_intensity(videodata, parameter1, min_scene_len=2, colorspace='hsv', progress=None):
 
     detected_scenes = [0]
 
@@ -96,11 +102,14 @@ def _scenedet_intensity(videodata, parameter1, min_scene_len=2, colorspace='hsv'
         if (delta > parameter1) and (t - detected_scenes[len(detected_scenes)-1] > min_scene_len):
             detected_scenes.append(t+1)
 
+        if progress is not None:
+            progress(t + 1, numFrames - 1)
+
     return np.array(detected_scenes)
 
 
 
-def scenedet(videodata, method='histogram', parameter1=None, min_scene_length=2):
+def scenedet(videodata, method='histogram', parameter1=None, min_scene_length=2, *, progress=None):
     """Scene detection algorithms
     
     Given a sequence of frames, this function
@@ -125,11 +134,30 @@ def scenedet(videodata, method='histogram', parameter1=None, min_scene_length=2)
     min_scene_length : int
         Number used for determining minimum scene length.
 
+    progress : callable or None, optional
+        If supplied, called as ``progress(completed, total)`` after each
+        adjacent frame comparison, for any detection method. ``completed``
+        starts at 1 and ``total`` is the number of frame pairs (T - 1).
+        A single-frame input has no comparisons and makes no calls.
+        By default no progress is reported and nothing is printed.
+
     Returns
     ----------
     sceneCuts : ndarray, shape (numScenes,)
 
         The indices corresponding to the first frame in the detected scenes.
+
+    Examples
+    --------
+    Report progress from the caller without requiring a progress library:
+
+    >>> video = np.zeros((3, 8, 8, 3), dtype=np.uint8)
+    >>> def report(completed, total):
+    ...     print(f"{completed}/{total}")
+    >>> scenedet(video, method="intensity", progress=report)
+    1/2
+    2/2
+    array([0])
 
     References
     ----------
@@ -144,15 +172,15 @@ def scenedet(videodata, method='histogram', parameter1=None, min_scene_length=2)
     if method == "histogram":
         if parameter1 is None:
             parameter1 = 1.0
-        detected_scenes = _scenedet_histogram(videodata, parameter1, min_scene_length)
+        detected_scenes = _scenedet_histogram(videodata, parameter1, min_scene_length, progress=progress)
     elif method == "edges":
         if parameter1 is None:
             parameter1 = 0.6
-        detected_scenes = _scenedet_edges(videodata, parameter1, min_scene_length)
+        detected_scenes = _scenedet_edges(videodata, parameter1, min_scene_length, progress=progress)
     elif method == "intensity":
         if parameter1 is None:
             parameter1 = 1.0
-        detected_scenes = _scenedet_intensity(videodata, parameter1, min_scene_length)
+        detected_scenes = _scenedet_intensity(videodata, parameter1, min_scene_length, progress=progress)
     else:
         raise NotImplementedError
 
